@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Онлайн-запись к мастеру</title>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        :root {
+            --primary: #d66885;
+            --primary-dark: #b84d6a;
+            --bg: #fdf8f9;
+            --card: #ffffff;
+            --text: #2d2427;
+            --muted: #7a6a6f;
+            --border: #eedce0;
+            --success: #2e8b57;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 40px; }
+        .container { max-width: 540px; margin: 0 auto; padding: 16px; }
+        
+        .role-switcher { display: flex; background: var(--border); padding: 4px; border-radius: 12px; margin-bottom: 20px; }
+        .role-btn { flex: 1; padding: 10px; border: none; background: transparent; border-radius: 9px; font-weight: 600; color: var(--muted); cursor: pointer; transition: 0.2s; }
+        .role-btn.active { background: var(--card); color: var(--primary-dark); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+
+        .profile-card { background: var(--card); border-radius: 16px; padding: 20px; text-align: center; border: 1px solid var(--border); margin-bottom: 20px; }
+        .avatar { width: 80px; height: 80px; border-radius: 50%; background: var(--primary); color: white; font-size: 28px; font-weight: bold; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+        .profile-name { font-size: 20px; font-weight: 700; }
+        .profile-spec { color: var(--primary-dark); font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+        .profile-bio { font-size: 14px; color: var(--muted); }
+
+        .section-title { font-size: 16px; font-weight: 700; margin: 20px 0 10px; }
+        .card { background: var(--card); border-radius: 14px; padding: 16px; border: 1px solid var(--border); margin-bottom: 12px; }
+
+        .service-item { display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.2s; }
+        .service-item:hover { border-color: var(--primary); }
+        .service-item.selected { border: 2px solid var(--primary); background: #fff5f7; }
+        .service-info h4 { font-size: 15px; margin-bottom: 2px; }
+        .service-info span { font-size: 13px; color: var(--muted); }
+        .service-price { font-weight: 700; color: var(--primary-dark); font-size: 15px; white-space: nowrap; margin-left: 12px; }
+
+        input[type="date"], input[type="text"], input[type="tel"], textarea {
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 15px; margin-bottom: 12px; outline: none;
+        }
+        input:focus, textarea:focus { border-color: var(--primary); }
+        .time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+        .time-slot { padding: 10px 4px; text-align: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer; font-size: 14px; font-weight: 500; }
+        .time-slot.selected { background: var(--primary); color: white; border-color: var(--primary); }
+        .time-slot.booked { background: #f0ecee; color: #b5a8ac; cursor: not-allowed; text-decoration: line-through; }
+
+        .btn-primary { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-danger { background: #fbeaea; color: #c93b3b; border: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+        .stat-val { font-size: 20px; font-weight: 700; color: var(--primary-dark); }
+        .stat-label { font-size: 12px; color: var(--muted); }
+
+        .booking-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .booking-time { font-weight: 700; color: var(--primary-dark); }
+        .booking-meta { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+        .note-box { font-size: 13px; background: #fdf8f9; padding: 8px; border-radius: 8px; border: 1px dashed var(--border); margin-top: 8px; }
+        
+        .hidden { display: none !important; }
+        .alert { padding: 12px; border-radius: 10px; background: #e8f5e9; color: var(--success); font-size: 14px; font-weight: 500; margin-bottom: 16px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="role-switcher hidden" id="master-nav">
+        <button class="role-btn" id="btn-client-mode" onclick="switchMode('client')">Вид клиента</button>
+        <button class="role-btn active" id="btn-master-mode" onclick="switchMode('master')">Кабинет мастера</button>
+    </div>
+
+    <!-- ЭКРАН КЛИЕНТА -->
+    <div id="client-view">
+        <div class="profile-card">
+            <div class="avatar">АМ</div>
+            <div class="profile-name">Анна Морозова</div>
+            <div class="profile-spec">Частный мастер • Бьюти-студия</div>
+            <div class="profile-bio">Бережный уход, стерильные инструменты и индивидуальный подбор процедур. Адрес: ул. Ленина, 15, каб. 4.</div>
+        </div>
+
+        <div id="booking-success" class="alert hidden">Вы успешно записаны! Жду вас в назначенное время.</div>
+
+        <div class="section-title">1. Выберите услугу</div>
+        <div id="services-list"></div>
+
+        <div class="section-title">2. Выберите дату и время</div>
+        <div class="card">
+            <input type="date" id="booking-date" onchange="renderTimeSlots()">
+            <div class="time-grid" id="time-slots">Загрузка свободного времени...</div>
+        </div>
+
+        <div class="section-title">3. Ваши контакты</div>
+        <div class="card">
+            <input type="text" id="client-name" placeholder="Ваше имя">
+            <input type="tel" id="client-phone" placeholder="Телефон или @username в Telegram">
+            <button class="btn-primary" id="submit-btn" onclick="submitBooking()">Подтвердить запись</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН МАСТЕРА -->
+    <div id="master-view" class="hidden">
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-val" id="stat-day-income">0 ₽</div>
+                <div class="stat-label">Выручка за выбранный день</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-val" id="stat-total-income">0 ₽</div>
+                <div class="stat-label">Общая выручка по записям</div>
+            </div>
+        </div>
+
+        <div class="section-title">Расписание на дату</div>
+        <div class="card">
+            <input type="date" id="master-date" onchange="renderMasterBookings()">
+        </div>
+
+        <div id="master-bookings-list">Загрузка записей...</div>
+    </div>
+</div>
+<script>
+    // 1. ВСТАВЬТЕ ВАШИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
+    const SUPABASE_URL = "https://aegcnctrbwiznxwlrtab.supabase.co/rest/v1/";
+    const SUPABASE_KEY = "sb_publishable_dG-_ix0ryIfy8d29X3fcTw_BEPCojhb";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // 2. СЕКРЕТНЫЙ КЛЮЧ ДЛЯ ВХОДА МАСТЕРА
+    const SECRET_KEY = "2026";
+
+    // 3. СПИСОК УСЛУГ
+    const services = [
+        { id: 1, name: "Комплексный уход / Базовая процедура", duration: "60 мин", price: 2000 },
+        { id: 2, name: "Расширенный комплекс + укладка/оформление", duration: "90 мин", price: 3200 },
+        { id: 3, name: "Экспресс-коррекция", duration: "40 мин", price: 1400 },
+        { id: 4, name: "Консультация и подбор домашнего ухода", duration: "30 мин", price: 800 }
+    ];
+
+    const allSlots = ["10:00", "11:30", "13:00", "14:30", "16:00", "17:30", "19:00", "20:30"];
+    let selectedServiceId = services.id;
+    let selectedTime = null;
+    let bookings = [];
+
+    // Установка сегодняшней даты
+    const todayStr = new Date().toISOString().split('T');
+    document.getElementById('booking-date').value = todayStr;
+    document.getElementById('booking-date').min = todayStr;
+    document.getElementById('master-date').value = todayStr;
+
+    // Загрузка всех записей из облака
+    async function loadBookingsFromCloud() {
+        const { data, error } = await db.from('bookings').select('*');
+        if (error) {
+            console.error("Ошибка загрузки из Supabase:", error);
+            return;
+        }
+        bookings = data || [];
+        renderTimeSlots();
+        if (!document.getElementById('master-view').classList.contains('hidden')) {
+            renderMasterBookings();
+        }
+    }
+
+    function checkMasterAccess() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('master') === SECRET_KEY) {
+            document.getElementById('master-nav').classList.remove('hidden');
+            switchMode('master');
+        }
+    }
+
+    function switchMode(mode) {
+        document.getElementById('client-view').classList.toggle('hidden', mode !== 'client');
+        document.getElementById('master-view').classList.toggle('hidden', mode !== 'master');
+        document.getElementById('btn-client-mode').classList.toggle('active', mode === 'client');
+        document.getElementById('btn-master-mode').classList.toggle('active', mode === 'master');
+
+        if (mode === 'master') {
+            renderMasterBookings();
+        } else {
+            renderTimeSlots();
+        }
+    }
+
+    function renderServices() {
+        const container = document.getElementById('services-list');
+        container.innerHTML = services.map(s => `
+            <div class="card service-item ${s.id === selectedServiceId ? 'selected' : ''}" onclick="selectService(${s.id})">
+                <div class="service-info">
+                    <h4>${s.name}</h4>
+                    <span>Длительность: ${s.duration}</span>
+                </div>
+                <div class="service-price">${s.price} ₽</div>
+            </div>
+        `).join('');
+    }
+
+    function selectService(id) {
+        selectedServiceId = id;
+        renderServices();
+    }
+
+    function renderTimeSlots() {
+        const date = document.getElementById('booking-date').value;
+        const bookedTimes = bookings.filter(b => b.date === date).map(b => b.time);
+        const container = document.getElementById('time-slots');
+        
+        selectedTime = null;
+        container.innerHTML = allSlots.map(time => {
+            const isBooked = bookedTimes.includes(time);
+            return `<div class="time-slot ${isBooked ? 'booked' : ''}" 
+                         onclick="${isBooked ? '' : `selectTime('${time}', this)`}">
+                         ${time}
+                    </div>`;
+        }).join('');
+    }
+
+    function selectTime(time, el) {
+        selectedTime = time;
+        document.querySelectorAll('.time-slot').forEach(slot => slot.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+
+    // Сохранение записи в облако
+    async function submitBooking() {
+        const date = document.getElementById('booking-date').value;
+        const name = document.getElementById('client-name').value.trim();
+        const phone = document.getElementById('client-phone').value.trim();
+
+        if (!date || !selectedTime) {
+            alert("Пожалуйста, выберите дату и свободное время.");
+            return;
+        }
+        if (!name || !phone) {
+            alert("Пожалуйста, укажите ваше имя и контакт для связи.");
+            return;
+        }
+
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.textContent = "Сохраняем запись...";
+
+        const service = services.find(s => s.id === selectedServiceId);
+        const newRecord = {
+            date: date,
+            time: selectedTime,
+            service_name: service.name,
+            price: service.price,
+            client_name: name,
+            client_phone: phone,
+            note: ""
+        };
+
+        const { error } = await db.from('bookings').insert([newRecord]);
+
+        btn.disabled = false;
+        btn.textContent = "Подтвердить запись";
+
+        if (error) {
+            alert("Ошибка при сохранении. Проверьте ключи Supabase.");
+            console.error(error);
+            return;
+        }
+
+        document.getElementById('client-name').value = "";
+        document.getElementById('client-phone').value = "";
+        const alertBox = document.getElementById('booking-success');
+        alertBox.classList.remove('hidden');
+        setTimeout(() => alertBox.classList.add('hidden'), 5000);
+
+        await loadBookingsFromCloud();
+    }
+
+    function renderMasterBookings() {
+        const filterDate = document.getElementById('master-date').value;
+        const dayBookings = bookings
+            .filter(b => b.date === filterDate)
+            .sort((a, b) => a.time.localeCompare(b.time));
+
+        const dayIncome = dayBookings.reduce((sum, b) => sum + b.price, 0);
+        const totalIncome = bookings.reduce((sum, b) => sum + b.price, 0);
+        document.getElementById('stat-day-income').textContent = `${dayIncome} ₽`;
+        document.getElementById('stat-total-income').textContent = `${totalIncome} ₽`;
+
+        const container = document.getElementById('master-bookings-list');
+        if (dayBookings.length === 0) {
+            container.innerHTML = `<div class="card" style="text-align:center; color: var(--muted);">На выбранную дату записей пока нет.</div>`;
+            return;
+        }
+
+        container.innerHTML = dayBookings.map(b => `
+            <div class="card">
+                <div class="booking-header">
+                    <span class="booking-time">${b.time} — ${b.client_name}</span>
+                    <button class="btn-danger" onclick="deleteBooking(${b.id})">Отменить</button>
+                </div>
+                <div class="booking-meta">
+                    Услуга: <b>${b.service_name}</b> (${b.price} ₽)<br>
+                    Контакт: ${b.client_phone}
+                </div>
+                <div class="note-box">
+                    <b>Заметка мастера:</b> ${b.note ? b.note : 'нет заметок'}
+                    <div style="margin-top:6px;">
+                        <input type="text" id="note-input-${b.id}" placeholder="Добавить формулу, состав или комментарий..." style="margin-bottom:6px; padding:8px; font-size:13px;">
+                        <button class="role-btn active" style="padding:6px 12px; font-size:12px; border:1px solid var(--border);" onclick="saveNote(${b.id})">Сохранить заметку</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function saveNote(id) {
+        const input = document.getElementById(`note-input-${id}`);
+        const text = input.value.trim();
+        if (!text) return;
+
+        const { error } = await db.from('bookings').update({ note: text }).eq('id', id);
+        if (!error) {
+            await loadBookingsFromCloud();
+        }
+    }
+
+    async function deleteBooking(id) {
+        if (confirm("Удалить эту запись из расписания?")) {
+            const { error } = await db.from('bookings').delete().eq('id', id);
+            if (!error) {
+                await loadBookingsFromCloud();
+            }
+        }
+    }
+
+    // Запуск
+    renderServices();
+    checkMasterAccess();
+    loadBookingsFromCloud();
+</script>
+
+</body>
+</html>
