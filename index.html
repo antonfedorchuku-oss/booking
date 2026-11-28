@@ -20,8 +20,8 @@
         body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 40px; }
         .container { max-width: 540px; margin: 0 auto; padding: 16px; }
         
-        .role-switcher { display: flex; background: var(--border); padding: 4px; border-radius: 12px; margin-bottom: 20px; }
-        .role-btn { flex: 1; padding: 10px; border: none; background: transparent; border-radius: 9px; font-weight: 600; color: var(--muted); cursor: pointer; transition: 0.2s; }
+        .role-switcher, .sub-tabs { display: flex; background: var(--border); padding: 4px; border-radius: 12px; margin-bottom: 16px; }
+        .role-btn { flex: 1; padding: 10px; border: none; background: transparent; border-radius: 9px; font-weight: 600; color: var(--muted); cursor: pointer; transition: 0.2s; font-size: 14px; }
         .role-btn.active { background: var(--card); color: var(--primary-dark); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
 
         .profile-card { background: var(--card); border-radius: 16px; padding: 20px; text-align: center; border: 1px solid var(--border); margin-bottom: 20px; }
@@ -40,10 +40,12 @@
         .service-info span { font-size: 13px; color: var(--muted); }
         .service-price { font-weight: 700; color: var(--primary-dark); font-size: 15px; white-space: nowrap; margin-left: 12px; }
 
-        input[type="date"], input[type="text"], input[type="tel"], textarea {
-            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 15px; margin-bottom: 12px; outline: none;
+        input[type="date"], input[type="text"], input[type="tel"], input[type="number"], textarea {
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 15px; margin-bottom: 10px; outline: none;
         }
         input:focus, textarea:focus { border-color: var(--primary); }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
         .time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
         .time-slot { padding: 10px 4px; text-align: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card); cursor: pointer; font-size: 14px; font-weight: 500; }
         .time-slot.selected { background: var(--primary); color: white; border-color: var(--primary); }
@@ -88,7 +90,7 @@
         <div id="booking-success" class="alert hidden">Вы успешно записаны! Жду вас в назначенное время.</div>
 
         <div class="section-title">1. Выберите услугу</div>
-        <div id="services-list"></div>
+        <div id="services-list">Загрузка услуг...</div>
 
         <div class="section-title">2. Выберите дату и время</div>
         <div class="card">
@@ -106,67 +108,129 @@
 
     <!-- ЭКРАН МАСТЕРА -->
     <div id="master-view" class="hidden">
-        <div class="stats-grid">
-            <div class="stat-box">
-                <div class="stat-val" id="stat-day-income">0 ₽</div>
-                <div class="stat-label">Выручка за выбранный день</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-val" id="stat-total-income">0 ₽</div>
-                <div class="stat-label">Общая выручка по записям</div>
-            </div>
+        <div class="sub-tabs">
+            <button class="role-btn active" id="tab-bookings" onclick="switchMasterTab('bookings')">Записи и выручка</button>
+            <button class="role-btn" id="tab-settings" onclick="switchMasterTab('settings')">Услуги и график</button>
         </div>
 
-        <div class="section-title">Расписание на дату</div>
-        <div class="card">
-            <input type="date" id="master-date" onchange="renderMasterBookings()">
+        <!-- Вкладка 1: Расписание -->
+        <div id="master-tab-bookings">
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-val" id="stat-day-income">0 ₽</div>
+                    <div class="stat-label">Выручка за день</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val" id="stat-total-income">0 ₽</div>
+                    <div class="stat-label">Общая выручка</div>
+                </div>
+            </div>
+
+            <div class="section-title">Расписание на дату</div>
+            <div class="card">
+                <input type="date" id="master-date" onchange="renderMasterBookings()">
+            </div>
+
+            <div id="master-bookings-list">Загрузка записей...</div>
         </div>
 
-        <div id="master-bookings-list">Загрузка записей...</div>
+        <!-- Вкладка 2: Редактор услуг и графика -->
+        <div id="master-tab-settings" class="hidden">
+            <div class="section-title">Рабочие часы (через запятую)</div>
+            <div class="card">
+                <input type="text" id="edit-slots-input" placeholder="Например: 10:00, 12:00, 14:30, 17:00">
+                <button class="btn-primary" style="padding: 10px; font-size: 14px;" onclick="saveScheduleSlots()">Сохранить график</button>
+            </div>
+
+            <div class="section-title">Добавить новую услугу</div>
+            <div class="card">
+                <input type="text" id="new-service-name" placeholder="Название услуги">
+                <div class="row-2">
+                    <input type="text" id="new-service-duration" placeholder="Время (напр. 60 мин)">
+                    <input type="number" id="new-service-price" placeholder="Цена (₽)">
+                </div>
+                <button class="btn-primary" style="padding: 10px; font-size: 14px;" onclick="addNewService()">Добавить в прайс</button>
+            </div>
+
+            <div class="section-title">Текущий прайс-лист</div>
+            <div id="master-services-list"></div>
+        </div>
     </div>
 </div>
 <script>
-    // 1. ВСТАВЬТЕ ВАШИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API)
+    // 1. ДАННЫЕ SUPABASE (вставьте ваши значения из Project Settings)
     const SUPABASE_URL = "https://aegcnctrbwiznxwlrtab.supabase.co/rest/v1/";
     const SUPABASE_KEY = "sb_publishable_dG-_ix0ryIfy8d29X3fcTw_BEPCojhb";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // 2. СЕКРЕТНЫЙ КЛЮЧ ДЛЯ ВХОДА МАСТЕРА
+    // 3. СЕКРЕТНЫЙ КЛЮЧ ДЛЯ ВХОДА МАСТЕРА
     const SECRET_KEY = "2026";
 
-    // 3. СПИСОК УСЛУГ
-    const services = [
-        { id: 1, name: "Комплексный уход / Базовая процедура", duration: "60 мин", price: 2000 },
-        { id: 2, name: "Расширенный комплекс + укладка/оформление", duration: "90 мин", price: 3200 },
-        { id: 3, name: "Экспресс-коррекция", duration: "40 мин", price: 1400 },
-        { id: 4, name: "Консультация и подбор домашнего ухода", duration: "30 мин", price: 800 }
-    ];
-
-    const allSlots = ["10:00", "11:30", "13:00", "14:30", "16:00", "17:30", "19:00", "20:30"];
-    let selectedServiceId = services.id;
+    let services = [];
+    let allSlots = [];
+    let selectedServiceId = null;
     let selectedTime = null;
     let bookings = [];
 
     // Установка сегодняшней даты
-    const todayStr = new Date().toISOString().split('T');
+    const todayStr = new Date().toISOString().slice(0, 10);
     document.getElementById('booking-date').value = todayStr;
     document.getElementById('booking-date').min = todayStr;
     document.getElementById('master-date').value = todayStr;
 
-    // Загрузка всех записей из облака
-    async function loadBookingsFromCloud() {
-        const { data, error } = await db.from('bookings').select('*');
-        if (error) {
-            console.error("Ошибка загрузки из Supabase:", error);
-            return;
-        }
-        bookings = data || [];
-        renderTimeSlots();
-        if (!document.getElementById('master-view').classList.contains('hidden')) {
-            renderMasterBookings();
+    // Отправка уведомления в Telegram
+    async function sendTelegramNotification(record) {
+        if (!TG_BOT_TOKEN || TG_BOT_TOKEN.includes("ВАШ_")) return;
+        const text = `🌸 <b>Новая запись!</b>\n\n` +
+                     `📅 <b>Дата:</b> ${record.date} в ${record.time}\n` +
+                     `💅 <b>Услуга:</b> ${record.service_name} (${record.price} ₽)\n` +
+                     `👤 <b>Клиент:</b> ${record.client_name}\n` +
+                     `📞 <b>Контакт:</b> ${record.client_phone}`;
+        try {
+            await fetch(`https://telegram.org{TG_BOT_TOKEN}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: TG_CHAT_ID, text: text, parse_mode: 'HTML' })
+            });
+        } catch (err) {
+            console.error("Ошибка Telegram:", err);
         }
     }
 
+    // Загрузка всех данных из Supabase
+    async function initApp() {
+        try {
+            const [srvRes, setRes, bookRes] = await Promise.all([
+                db.from('services').select('*').order('id', { ascending: true }),
+                db.from('settings').select('*').eq('id', 1).single(),
+                db.from('bookings').select('*')
+            ]);
+
+            if (srvRes.error) {
+                document.getElementById('services-list').innerHTML = `<div class="card" style="color:red;">Ошибка подключения к базе: проверьте SUPABASE_URL и KEY</div>`;
+                return;
+            }
+
+            if (srvRes.data && srvRes.data.length > 0) {
+                services = srvRes.data;
+                if (!selectedServiceId || !services.some(s => s.id === selectedServiceId)) {
+                    selectedServiceId = services.at(0).id;
+                }
+            }
+            if (setRes.data && setRes.data.slots) {
+                allSlots = setRes.data.slots.split(',').map(s => s.trim()).filter(Boolean);
+                document.getElementById('edit-slots-input').value = allSlots.join(', ');
+            }
+            bookings = bookRes.data || [];
+
+            renderServices();
+            renderTimeSlots();
+            renderMasterBookings();
+            renderMasterServices();
+        } catch (e) {
+            document.getElementById('services-list').innerHTML = `<div class="card" style="color:red;">Неверные ключи Supabase в коде.</div>`;
+        }
+    }
     function checkMasterAccess() {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('master') === SECRET_KEY) {
@@ -180,16 +244,25 @@
         document.getElementById('master-view').classList.toggle('hidden', mode !== 'master');
         document.getElementById('btn-client-mode').classList.toggle('active', mode === 'client');
         document.getElementById('btn-master-mode').classList.toggle('active', mode === 'master');
-
-        if (mode === 'master') {
-            renderMasterBookings();
-        } else {
+        if (mode === 'client') {
+            renderServices();
             renderTimeSlots();
         }
     }
 
+    function switchMasterTab(tab) {
+        document.getElementById('master-tab-bookings').classList.toggle('hidden', tab !== 'bookings');
+        document.getElementById('master-tab-settings').classList.toggle('hidden', tab !== 'settings');
+        document.getElementById('tab-bookings').classList.toggle('active', tab === 'bookings');
+        document.getElementById('tab-settings').classList.toggle('active', tab === 'settings');
+    }
+
     function renderServices() {
         const container = document.getElementById('services-list');
+        if (services.length === 0) {
+            container.innerHTML = `<div class="card">Услуги пока не добавлены.</div>`;
+            return;
+        }
         container.innerHTML = services.map(s => `
             <div class="card service-item ${s.id === selectedServiceId ? 'selected' : ''}" onclick="selectService(${s.id})">
                 <div class="service-info">
@@ -212,6 +285,10 @@
         const container = document.getElementById('time-slots');
         
         selectedTime = null;
+        if (allSlots.length === 0) {
+            container.innerHTML = `Свободных окон нет.`;
+            return;
+        }
         container.innerHTML = allSlots.map(time => {
             const isBooked = bookedTimes.includes(time);
             return `<div class="time-slot ${isBooked ? 'booked' : ''}" 
@@ -227,26 +304,19 @@
         el.classList.add('selected');
     }
 
-    // Сохранение записи в облако
     async function submitBooking() {
         const date = document.getElementById('booking-date').value;
         const name = document.getElementById('client-name').value.trim();
         const phone = document.getElementById('client-phone').value.trim();
 
-        if (!date || !selectedTime) {
-            alert("Пожалуйста, выберите дату и свободное время.");
-            return;
-        }
-        if (!name || !phone) {
-            alert("Пожалуйста, укажите ваше имя и контакт для связи.");
-            return;
-        }
+        if (!date || !selectedTime) return alert("Выберите дату и свободное время.");
+        if (!name || !phone) return alert("Укажите ваше имя и контакт.");
 
         const btn = document.getElementById('submit-btn');
         btn.disabled = true;
         btn.textContent = "Сохраняем запись...";
 
-        const service = services.find(s => s.id === selectedServiceId);
+        const service = services.find(s => s.id === selectedServiceId) || { name: "Услуга", price: 0 };
         const newRecord = {
             date: date,
             time: selectedTime,
@@ -258,30 +328,28 @@
         };
 
         const { error } = await db.from('bookings').insert([newRecord]);
+        if (error) {
+            btn.disabled = false;
+            btn.textContent = "Подтвердить запись";
+            return alert("Ошибка при сохранении в базу.");
+        }
+
+        await sendTelegramNotification(newRecord);
 
         btn.disabled = false;
         btn.textContent = "Подтвердить запись";
-
-        if (error) {
-            alert("Ошибка при сохранении. Проверьте ключи Supabase.");
-            console.error(error);
-            return;
-        }
-
         document.getElementById('client-name').value = "";
         document.getElementById('client-phone').value = "";
+        
         const alertBox = document.getElementById('booking-success');
         alertBox.classList.remove('hidden');
         setTimeout(() => alertBox.classList.add('hidden'), 5000);
 
-        await loadBookingsFromCloud();
+        await initApp();
     }
-
     function renderMasterBookings() {
         const filterDate = document.getElementById('master-date').value;
-        const dayBookings = bookings
-            .filter(b => b.date === filterDate)
-            .sort((a, b) => a.time.localeCompare(b.time));
+        const dayBookings = bookings.filter(b => b.date === filterDate).sort((a, b) => a.time.localeCompare(b.time));
 
         const dayIncome = dayBookings.reduce((sum, b) => sum + b.price, 0);
         const totalIncome = bookings.reduce((sum, b) => sum + b.price, 0);
@@ -307,7 +375,7 @@
                 <div class="note-box">
                     <b>Заметка мастера:</b> ${b.note ? b.note : 'нет заметок'}
                     <div style="margin-top:6px;">
-                        <input type="text" id="note-input-${b.id}" placeholder="Добавить формулу, состав или комментарий..." style="margin-bottom:6px; padding:8px; font-size:13px;">
+                        <input type="text" id="note-input-${b.id}" placeholder="Добавить формулу или комментарий..." style="margin-bottom:6px; padding:8px; font-size:13px;">
                         <button class="role-btn active" style="padding:6px 12px; font-size:12px; border:1px solid var(--border);" onclick="saveNote(${b.id})">Сохранить заметку</button>
                     </div>
                 </div>
@@ -316,29 +384,86 @@
     }
 
     async function saveNote(id) {
-        const input = document.getElementById(`note-input-${id}`);
-        const text = input.value.trim();
+        const text = document.getElementById(`note-input-${id}`).value.trim();
         if (!text) return;
-
         const { error } = await db.from('bookings').update({ note: text }).eq('id', id);
-        if (!error) {
-            await loadBookingsFromCloud();
-        }
+        if (!error) await initApp();
     }
 
     async function deleteBooking(id) {
         if (confirm("Удалить эту запись из расписания?")) {
             const { error } = await db.from('bookings').delete().eq('id', id);
-            if (!error) {
-                await loadBookingsFromCloud();
-            }
+            if (!error) await initApp();
+        }
+    }
+
+    function renderMasterServices() {
+        const container = document.getElementById('master-services-list');
+        container.innerHTML = services.map(s => `
+            <div class="card">
+                <div class="booking-header">
+                    <b>${s.name}</b>
+                    <button class="btn-danger" onclick="deleteService(${s.id})">Удалить</button>
+                </div>
+                <div style="font-size: 13px; color: var(--muted); margin-bottom: 8px;">Длительность: ${s.duration}</div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="number" id="price-edit-${s.id}" value="${s.price}" style="margin-bottom: 0; padding: 8px; width: 120px;">
+                    <button class="role-btn active" style="padding: 8px 12px; border: 1px solid var(--border);" onclick="updateServicePrice(${s.id})">Изменить цену</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function addNewService() {
+        const name = document.getElementById('new-service-name').value.trim();
+        const duration = document.getElementById('new-service-duration').value.trim();
+        const price = parseInt(document.getElementById('new-service-price').value);
+
+        if (!name || !duration || isNaN(price)) return alert("Заполните название, время и цену услуги.");
+
+        const { error } = await db.from('services').insert([{ name, duration, price }]);
+        if (!error) {
+            document.getElementById('new-service-name').value = "";
+            document.getElementById('new-service-duration').value = "";
+            document.getElementById('new-service-price').value = "";
+            await initApp();
+            alert("Услуга добавлена!");
+        }
+    }
+
+    async function updateServicePrice(id) {
+        const newPrice = parseInt(document.getElementById(`price-edit-${id}`).value);
+        if (isNaN(newPrice)) return alert("Введите корректную цену.");
+
+        const { error } = await db.from('services').update({ price: newPrice }).eq('id', id);
+        if (!error) {
+            await initApp();
+            alert("Цена обновлена!");
+        }
+    }
+
+    async function deleteService(id) {
+        if (confirm("Удалить эту услугу из прайса?")) {
+            const { error } = await db.from('services').delete().eq('id', id);
+            if (!error) await initApp();
+        }
+    }
+
+    async function saveScheduleSlots() {
+        const rawSlots = document.getElementById('edit-slots-input').value;
+        const cleaned = rawSlots.split(',').map(s => s.trim()).filter(Boolean).join(', ');
+        if (!cleaned) return alert("Укажите хотя бы одно время.");
+
+        const { error } = await db.from('settings').upsert({ id: 1, slots: cleaned });
+        if (!error) {
+            await initApp();
+            alert("График рабочих окон обновлен!");
         }
     }
 
     // Запуск
-    renderServices();
     checkMasterAccess();
-    loadBookingsFromCloud();
+    initApp();
 </script>
 
 </body>
